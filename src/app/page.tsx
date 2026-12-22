@@ -102,12 +102,12 @@ export default function HomePage() {
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="relative"
+            className="relative overflow-hidden rounded-2xl bg-slate-800 shadow-2xl ring-1 ring-white/10"
           >
             <img
-              src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=900&q=80"
+              src="https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1200&q=90"
               alt="Community Marketplace"
-              className="h-[340px] w-full rounded-2xl object-cover shadow-2xl ring-1 ring-white/10 sm:h-[400px]"
+              className="aspect-[16/10] w-full object-cover object-center"
             />
           </motion.div>
         </div>
