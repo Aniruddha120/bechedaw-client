@@ -15,16 +15,19 @@ interface AdminListing {
 
 export default function AdminListingsPage() {
   const [listings, setListings] = useState<AdminListing[]>([]);
+  const [filter, setFilter] = useState("pending");
 
-  const load = () => {
-    apiFetch<{ listings: AdminListing[] }>("/listings/admin/all")
+  const load = (status = "") => {
+    apiFetch<{ listings: AdminListing[] }>(
+      `/listings/admin/all${status ? `?status=${status}` : ""}`
+    )
       .then((d) => setListings(d.listings || []))
       .catch(() => {});
   };
 
   useEffect(() => {
-    load();
-  }, []);
+    load(filter);
+  }, [filter]);
 
   const moderate = async (id: string, body: Record<string, unknown>) => {
     try {
@@ -33,7 +36,7 @@ export default function AdminListingsPage() {
         body: JSON.stringify(body),
       });
       toast.success("Listing updated");
-      load();
+      load(filter);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to update listing");
     }
@@ -41,7 +44,20 @@ export default function AdminListingsPage() {
 
   return (
     <DashboardShell allowedRoles={["admin"]}>
-      <h1 className="text-2xl font-extrabold text-slate-900">Manage Listings</h1>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <h1 className="text-2xl font-extrabold text-slate-900">Manage Listings</h1>
+        <select
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm"
+        >
+          <option value="">All Listings</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="sold">Sold</option>
+        </select>
+      </div>
       <div className="mt-6 overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">

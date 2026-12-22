@@ -15,7 +15,7 @@ interface AdminSeller {
 
 export default function AdminSellersPage() {
   const [sellers, setSellers] = useState<AdminSeller[]>([]);
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState("pending");
 
   const load = (status = "") => {
     apiFetch<{ sellers: AdminSeller[] }>(
