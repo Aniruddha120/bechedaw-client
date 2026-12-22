@@ -20,13 +20,20 @@ function OrderDetailsContent() {
   const { id } = useParams<{ id: string }>();
   const searchParams = useSearchParams();
   const [order, setOrder] = useState<OrderDetail | null>(null);
+  const [existingReview, setExistingReview] = useState<{ rating: number; comment: string } | null>(
+    null
+  );
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
 
   const loadOrder = useCallback(async () => {
     try {
-      const data = await apiFetch<{ order: OrderDetail }>(`/orders/${id}`);
+      const data = await apiFetch<{
+        order: OrderDetail;
+        review?: { rating: number; comment: string } | null;
+      }>(`/orders/${id}`);
       setOrder(data.order);
+      setExistingReview(data.review || null);
     } catch {
       toast.error("Failed to load order");
     }
@@ -96,6 +103,23 @@ function OrderDetailsContent() {
               Order Status: <strong>{order.status}</strong> • Payment:{" "}
               <strong>{order.paymentStatus}</strong>
             </p>
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-200 pt-3 text-xs">
+              {["pending", "confirmed", "shipped", "delivered"].map((step, idx) => {
+                const steps = ["pending", "confirmed", "shipped", "delivered"];
+                const current = steps.indexOf(order.status);
+                const reached = current >= idx || order.status === "delivered";
+                return (
+                  <span
+                    key={step}
+                    className={`rounded-full px-2.5 py-1 font-semibold capitalize ${
+                      reached ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-500"
+                    }`}
+                  >
+                    {step}
+                  </span>
+                );
+              })}
+            </div>
           </div>
 
           {order.status === "shipped" && (
@@ -107,7 +131,14 @@ function OrderDetailsContent() {
             </button>
           )}
 
-          {order.status === "delivered" && (
+          {order.status === "delivered" && existingReview && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm">
+              <p className="font-bold text-emerald-900">Your Review ({existingReview.rating}/5 ★)</p>
+              <p className="mt-1 text-emerald-800">{existingReview.comment}</p>
+            </div>
+          )}
+
+          {order.status === "delivered" && !existingReview && (
             <form
               onSubmit={submitReview}
               className="space-y-3 rounded-xl border border-slate-200 p-5"

@@ -63,7 +63,7 @@ export default function BecomeSellerPage() {
           Submit your business details and NID/document for admin verification.
         </p>
 
-        {existingApp ? (
+        {existingApp && existingApp.status !== "rejected" ? (
           <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-5">
             <p className="text-sm font-semibold text-slate-900">
               Application for: {existingApp.businessName}
@@ -74,6 +74,12 @@ export default function BecomeSellerPage() {
             </p>
           </div>
         ) : (
+          <>
+          {existingApp?.status === "rejected" && (
+            <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+              Your previous application was rejected. You can submit a new application below.
+            </p>
+          )}
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
             <input
               type="text"
@@ -107,6 +113,7 @@ export default function BecomeSellerPage() {
               {submitting ? "Submitting..." : "Submit Application"}
             </button>
           </form>
+          </>
         )}
       </div>
     </div>

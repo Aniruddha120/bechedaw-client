@@ -16,11 +16,13 @@ interface SaleOrder {
 
 export default function SellerSalesPage() {
   const [orders, setOrders] = useState<SaleOrder[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = () => {
     apiFetch<{ orders: SaleOrder[] }>("/orders/seller-sales")
       .then((d) => setOrders(d.orders || []))
-      .catch(() => {});
+      .catch((err) => toast.error(err instanceof Error ? err.message : "Failed to load sales"))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -59,7 +61,10 @@ export default function SellerSalesPage() {
             {orders.map((o) => (
               <tr key={o._id}>
                 <td className="py-3 pr-4 font-medium text-slate-900">{o.listingId?.title}</td>
-                <td className="py-3 pr-4">{o.buyerId?.name}</td>
+                <td className="py-3 pr-4">
+                  <span className="block">{o.buyerId?.name}</span>
+                  <span className="block text-xs text-slate-500">{o.buyerId?.email}</span>
+                </td>
                 <td className="py-3 pr-4">৳{o.amount.toLocaleString()}</td>
                 <td className="py-3 pr-4 capitalize">{o.paymentStatus}</td>
                 <td className="py-3 pr-4 capitalize">{o.status}</td>
@@ -85,6 +90,10 @@ export default function SellerSalesPage() {
             ))}
           </tbody>
         </table>
+        {loading && <p className="py-8 text-center text-sm text-slate-500">Loading sales...</p>}
+        {!loading && orders.length === 0 && (
+          <p className="py-8 text-center text-sm text-slate-500">No sales yet.</p>
+        )}
       </div>
     </DashboardShell>
   );

@@ -17,11 +17,13 @@ interface SellerListing {
 
 export default function SellerListingsPage() {
   const [listings, setListings] = useState<SellerListing[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = () => {
     apiFetch<{ listings: SellerListing[] }>("/listings/my-listings")
       .then((d) => setListings(d.listings || []))
-      .catch(() => {});
+      .catch((err) => toast.error(err instanceof Error ? err.message : "Failed to load listings"))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -59,6 +61,7 @@ export default function SellerListingsPage() {
               <th className="py-3 pr-4">Price</th>
               <th className="py-3 pr-4">Status</th>
               <th className="py-3 pr-4">Views</th>
+              <th className="py-3 pr-4">Created</th>
               <th className="py-3">Action</th>
             </tr>
           </thead>
@@ -69,7 +72,16 @@ export default function SellerListingsPage() {
                 <td className="py-3 pr-4">৳{l.price.toLocaleString()}</td>
                 <td className="py-3 pr-4 capitalize">{l.status}</td>
                 <td className="py-3 pr-4">{l.views}</td>
-                <td className="py-3">
+                <td className="py-3 pr-4 text-slate-500">
+                  {new Date(l.createdAt).toLocaleDateString()}
+                </td>
+                <td className="space-x-3 py-3">
+                  <Link
+                    href={`/dashboard/seller/listings/${l._id}/edit`}
+                    className="font-semibold text-emerald-600 hover:underline"
+                  >
+                    Edit
+                  </Link>
                   <button
                     onClick={() => handleDelete(l._id)}
                     className="font-semibold text-red-600 hover:underline"
@@ -81,6 +93,10 @@ export default function SellerListingsPage() {
             ))}
           </tbody>
         </table>
+        {loading && <p className="py-8 text-center text-sm text-slate-500">Loading listings...</p>}
+        {!loading && listings.length === 0 && (
+          <p className="py-8 text-center text-sm text-slate-500">No listings yet.</p>
+        )}
       </div>
     </DashboardShell>
   );

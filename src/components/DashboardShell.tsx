@@ -31,6 +31,7 @@ const SELLER_NAV: NavItem[] = [
 const ADMIN_NAV: NavItem[] = [
   { label: "Overview", href: "/dashboard/admin" },
   { label: "Manage Users", href: "/dashboard/admin/users" },
+  { label: "Seller Applications", href: "/dashboard/admin/applications" },
   { label: "Manage Sellers", href: "/dashboard/admin/sellers" },
   { label: "Manage Listings", href: "/dashboard/admin/listings" },
   { label: "Manage Categories", href: "/dashboard/admin/categories" },
@@ -57,11 +58,20 @@ export default function DashboardShell({
         router.replace("/login");
       } else if (!allowedRoles.includes(user.role)) {
         router.replace("/unauthorized");
+      } else if (
+        user.role === "seller" &&
+        user.sellerStatus !== "approved" &&
+        pathname !== "/dashboard/seller"
+      ) {
+        router.replace("/dashboard/seller");
       }
     }
   }, [user, loading, allowedRoles, router]);
 
-  if (loading || !user || !allowedRoles.includes(user.role)) {
+  const pendingSeller =
+    user?.role === "seller" && user.sellerStatus !== "approved" && pathname !== "/dashboard/seller";
+
+  if (loading || !user || !allowedRoles.includes(user.role) || pendingSeller) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
@@ -70,7 +80,13 @@ export default function DashboardShell({
   }
 
   const navItems =
-    user.role === "admin" ? ADMIN_NAV : user.role === "seller" ? SELLER_NAV : USER_NAV;
+    user.role === "admin"
+      ? ADMIN_NAV
+      : user.role === "seller"
+      ? user.sellerStatus === "approved"
+        ? SELLER_NAV
+        : SELLER_NAV.slice(0, 1)
+      : USER_NAV;
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">

@@ -16,6 +16,14 @@ interface AdminAnalytics {
   };
   popularCategories: Array<{ name: string; count: number }>;
   monthlyOrders: Array<{ month: string; orders: number; revenue: number }>;
+  monthlyListings: Array<{ month: string; listings: number; approved: number }>;
+  applicationTrends: Array<{
+    month: string;
+    total: number;
+    approved: number;
+    pending: number;
+    rejected: number;
+  }>;
 }
 
 export default function AdminDashboardPage() {
@@ -77,6 +85,37 @@ export default function AdminDashboardPage() {
                 <YAxis fontSize={12} />
                 <Tooltip />
                 <Bar dataKey="count" fill="#d97706" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 p-4">
+          <h2 className="text-base font-bold text-slate-900">Monthly Listing Trends</h2>
+          <div className="mt-4 h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data?.monthlyListings || []}>
+                <XAxis dataKey="month" fontSize={12} />
+                <YAxis fontSize={12} />
+                <Tooltip />
+                <Bar dataKey="listings" fill="#059669" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="approved" fill="#34d399" radius={[6, 6, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 p-4">
+          <h2 className="text-base font-bold text-slate-900">Seller Application Trends</h2>
+          <div className="mt-4 h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data?.applicationTrends || []}>
+                <XAxis dataKey="month" fontSize={12} />
+                <YAxis fontSize={12} />
+                <Tooltip />
+                <Bar dataKey="approved" fill="#059669" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="pending" fill="#d97706" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="rejected" fill="#dc2626" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

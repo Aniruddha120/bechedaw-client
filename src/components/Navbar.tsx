@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,8 +14,19 @@ import {
   LogOut,
   ChevronDown,
   Store,
+  Bell,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { apiFetch } from "@/lib/api";
+
+interface NotificationItem {
+  _id: string;
+  title: string;
+  message: string;
+  link?: string;
+  read: boolean;
+  createdAt: string;
+}
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -23,6 +34,37 @@ export default function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadNotifications = useCallback(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    apiFetch<{ notifications: NotificationItem[]; unreadCount: number }>("/notifications")
+      .then((d) => {
+        setNotifications(d.notifications || []);
+        setUnreadCount(d.unreadCount || 0);
+      })
+      .catch(() => {});
+  }, [user]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [loadNotifications]);
+
+  const markAllRead = async () => {
+    try {
+      await apiFetch("/notifications/read-all", { method: "PATCH" });
+      setUnreadCount(0);
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    } catch {
+      // ignore
+    }
+  };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -115,6 +157,68 @@ export default function Navbar() {
               </Link>
             </>
           ) : (
+            <>
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setNotifOpen((p) => !p);
+                  if (!notifOpen) loadNotifications();
+                }}
+                aria-label="Notifications"
+                className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+              {notifOpen && (
+                <div
+                  onMouseLeave={() => setNotifOpen(false)}
+                  className="absolute right-0 mt-2 max-h-96 w-80 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 shadow-lg"
+                >
+                  <div className="flex items-center justify-between border-b border-slate-100 px-2 pb-2">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-emerald-600">
+                      Notifications
+                    </p>
+                    {unreadCount > 0 && (
+                      <button onClick={markAllRead} className="text-xs font-semibold text-emerald-600">
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {notifications.length === 0 ? (
+                    <p className="px-2 py-4 text-center text-xs text-slate-500">No notifications yet.</p>
+                  ) : (
+                    notifications.map((n) => (
+                      <Link
+                        key={n._id}
+                        href={n.link || dashboardHref}
+                        onClick={async () => {
+                          setNotifOpen(false);
+                          if (!n.read) {
+                            try {
+                              await apiFetch(`/notifications/${n._id}/read`, { method: "PATCH" });
+                              loadNotifications();
+                            } catch {
+                              // ignore
+                            }
+                          }
+                        }}
+                        className={`block rounded-lg px-2 py-2 hover:bg-slate-50 ${
+                          n.read ? "opacity-70" : ""
+                        }`}
+                      >
+                        <p className="text-xs font-bold text-slate-900">{n.title}</p>
+                        <p className="mt-0.5 text-xs text-slate-600">{n.message}</p>
+                      </Link>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
             <div className="relative">
               <button
                 onClick={() => setDropdownOpen((p) => !p)}
@@ -188,6 +292,7 @@ export default function Navbar() {
                 </div>
               )}
             </div>
+            </>
           )}
         </div>
 
@@ -271,6 +376,9 @@ export default function Navbar() {
                 )}
                 <Link href={ordersHref} onClick={() => setMobileOpen(false)} className="py-1.5">
                   My Orders
+                </Link>
+                <Link href={profileHref} onClick={() => setMobileOpen(false)} className="py-1.5">
+                  Profile Settings
                 </Link>
                 <button
                   onClick={() => {

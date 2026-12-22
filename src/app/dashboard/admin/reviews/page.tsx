@@ -15,11 +15,13 @@ interface AdminReview {
 
 export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = () => {
     apiFetch<{ reviews: AdminReview[] }>("/reviews/admin/all")
       .then((d) => setReviews(d.reviews || []))
-      .catch(() => {});
+      .catch((err) => toast.error(err instanceof Error ? err.message : "Failed to load reviews"))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -27,6 +29,7 @@ export default function AdminReviewsPage() {
   }, []);
 
   const handleDelete = async (id: string) => {
+    if (!confirm("Remove this review?")) return;
     try {
       await apiFetch(`/reviews/${id}`, { method: "DELETE" });
       toast.success("Review removed");
@@ -60,6 +63,10 @@ export default function AdminReviewsPage() {
             </button>
           </div>
         ))}
+        {loading && <p className="py-8 text-center text-sm text-slate-500">Loading reviews...</p>}
+        {!loading && reviews.length === 0 && (
+          <p className="py-8 text-center text-sm text-slate-500">No reviews yet.</p>
+        )}
       </div>
     </DashboardShell>
   );

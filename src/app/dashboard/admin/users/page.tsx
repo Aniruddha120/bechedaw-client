@@ -12,14 +12,29 @@ interface AdminUser {
   isBanned: boolean;
 }
 
+interface UserDetails {
+  orders: Array<{
+    _id: string;
+    amount: number;
+    status: string;
+    paymentStatus: string;
+    listingId?: { title: string };
+  }>;
+}
+
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const [details, setDetails] = useState<Record<string, UserDetails>>({});
 
   const load = (q = "") => {
+    setLoading(true);
     apiFetch<{ users: AdminUser[] }>(`/admin/users?search=${encodeURIComponent(q)}`)
       .then((d) => setUsers(d.users || []))
-      .catch(() => {});
+      .catch((err) => toast.error(err instanceof Error ? err.message : "Failed to load users"))
+      .finally(() => setLoading(false));
   };
 
   useEffect(() => {
@@ -27,6 +42,7 @@ export default function AdminUsersPage() {
   }, [search]);
 
   const toggleBan = async (id: string, isBanned: boolean) => {
+    if (!isBanned && !confirm("Ban this user?")) return;
     try {
       await apiFetch(`/admin/users/${id}/ban`, {
         method: "PATCH",
@@ -40,12 +56,29 @@ export default function AdminUsersPage() {
   };
 
   const promote = async (id: string) => {
+    if (!confirm("Promote this user to an approved seller?")) return;
     try {
       await apiFetch(`/admin/users/${id}/promote`, { method: "PATCH" });
       toast.success("User promoted to approved seller");
       load(search);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Action failed");
+    }
+  };
+
+  const toggleDetails = async (id: string) => {
+    if (expanded === id) {
+      setExpanded(null);
+      return;
+    }
+    setExpanded(id);
+    if (!details[id]) {
+      try {
+        const d = await apiFetch<UserDetails & { user: AdminUser }>(`/admin/users/${id}`);
+        setDetails((prev) => ({ ...prev, [id]: d }));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : "Failed to load user details");
+      }
     }
   };
 
@@ -74,28 +107,63 @@ export default function AdminUsersPage() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {users.map((u) => (
-              <tr key={u._id}>
-                <td className="py-3 pr-4 font-medium">{u.name}</td>
-                <td className="py-3 pr-4 text-slate-600">{u.email}</td>
-                <td className="py-3 pr-4">{u.isBanned ? "Banned" : "Active"}</td>
-                <td className="py-3 space-x-2">
-                  <button
-                    onClick={() => toggleBan(u._id, u.isBanned)}
-                    className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold"
-                  >
-                    {u.isBanned ? "Unban" : "Ban"}
-                  </button>
-                  <button
-                    onClick={() => promote(u._id)}
-                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
-                  >
-                    Promote to Seller
-                  </button>
-                </td>
-              </tr>
+              <React.Fragment key={u._id}>
+                <tr>
+                  <td className="py-3 pr-4 font-medium">{u.name}</td>
+                  <td className="py-3 pr-4 text-slate-600">{u.email}</td>
+                  <td className="py-3 pr-4">{u.isBanned ? "Banned" : "Active"}</td>
+                  <td className="space-x-2 py-3">
+                    <button
+                      onClick={() => toggleDetails(u._id)}
+                      className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold"
+                    >
+                      {expanded === u._id ? "Hide" : "Details"}
+                    </button>
+                    <button
+                      onClick={() => toggleBan(u._id, u.isBanned)}
+                      className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold"
+                    >
+                      {u.isBanned ? "Unban" : "Ban"}
+                    </button>
+                    <button
+                      onClick={() => promote(u._id)}
+                      className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
+                    >
+                      Promote to Seller
+                    </button>
+                  </td>
+                </tr>
+                {expanded === u._id && (
+                  <tr>
+                    <td colSpan={4} className="bg-slate-50 px-3 py-3 text-xs">
+                      {details[u._id] ? (
+                        details[u._id].orders.length === 0 ? (
+                          <p className="text-slate-500">No orders placed by this user.</p>
+                        ) : (
+                          <div className="space-y-1">
+                            <p className="font-semibold text-slate-700">Orders</p>
+                            {details[u._id].orders.map((o) => (
+                              <p key={o._id} className="text-slate-600">
+                                {o.listingId?.title || "Listing"} — ৳{o.amount.toLocaleString()} •{" "}
+                                {o.status} • {o.paymentStatus}
+                              </p>
+                            ))}
+                          </div>
+                        )
+                      ) : (
+                        <p className="text-slate-500">Loading details...</p>
+                      )}
+                    </td>
+                  </tr>
+                )}
+              </React.Fragment>
             ))}
           </tbody>
         </table>
+        {loading && <p className="py-8 text-center text-sm text-slate-500">Loading users...</p>}
+        {!loading && users.length === 0 && (
+          <p className="py-8 text-center text-sm text-slate-500">No users found.</p>
+        )}
       </div>
     </DashboardShell>
   );
