@@ -1,5 +1,9 @@
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1").replace(/\/+$/, "");
 
+export const AUTH_URL = (
+  process.env.NEXT_PUBLIC_AUTH_URL || API_URL.replace(/\/api\/v1$/, "")
+).replace(/\/+$/, "");
+
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("bechedaw_token");

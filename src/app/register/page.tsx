@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
+import { AUTH_URL } from "@/lib/api";
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -126,6 +127,13 @@ export default function RegisterPage() {
             {loading ? "Creating Account..." : "Register"}
           </button>
         </form>
+
+        <a
+          href={`${AUTH_URL}/api/v1/auth/google`}
+          className="mt-5 flex w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+        >
+          Continue with Google
+        </a>
 
         <p className="mt-6 text-center text-sm text-slate-600">
           Already have an account?{" "}
