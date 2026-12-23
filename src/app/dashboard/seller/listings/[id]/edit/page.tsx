@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import DashboardShell from "@/components/DashboardShell";
@@ -18,7 +18,7 @@ interface EditableListing {
   status: string;
 }
 
-export default function EditListingPage() {
+function EditListingContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [categories, setCategories] = useState<Array<{ _id: string; name: string }>>([]);
@@ -163,5 +163,19 @@ export default function EditListingPage() {
         </button>
       </form>
     </DashboardShell>
+  );
+}
+
+export default function EditListingPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-[60vh] items-center justify-center text-sm text-slate-500">
+          Loading listing...
+        </div>
+      }
+    >
+      <EditListingContent />
+    </Suspense>
   );
 }
